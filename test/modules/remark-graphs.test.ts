@@ -103,6 +103,39 @@ describe('graphSpecSchema', () => {
 })
 
 describe('transformGraphs', () => {
+  it('passes a shaded area through to the graph mount', () => {
+    const tree = parse(
+      VALID_BLOCK.replace(
+        'curves:',
+        'area:\n  label: Přípustné plány\n  color: fp-purple\n  points: [[0, 3], [1, 3], [2, 2]]\ncurves:',
+      ),
+    )
+    transformGraphs(tree)
+    const node = tree.children[0] as { data?: { hProperties?: { spec?: string } } }
+    const spec = graphSpecSchema.parse(JSON.parse(node.data?.hProperties?.spec ?? 'null'))
+    expect(spec.area).toEqual({
+      label: 'Přípustné plány',
+      color: 'fp-purple',
+      points: [
+        [0, 3],
+        [1, 3],
+        [2, 2],
+      ],
+    })
+    expect(
+      graphSpecSchema.safeParse({
+        ...spec,
+        area: {
+          ...spec.area,
+          points: [
+            [1, 3],
+            [0, 3],
+          ],
+        },
+      }).success,
+    ).toBe(false)
+  })
+
   it('replaces a valid graph fence with a graphMount node', () => {
     const tree = parse(VALID_BLOCK)
     transformGraphs(tree)

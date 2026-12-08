@@ -108,6 +108,26 @@ const marker = z.object({
   label: z.string().min(1).max(60).optional(),
 })
 
+const area = z
+  .object({
+    label: z.string().min(1).max(80),
+    color: z.enum(CURVE_COLORS),
+    // The points trace the upper boundary of a filled area above y = 0.
+    points: z
+      .array(z.tuple([finiteNumber, z.number().finite().nonnegative()]))
+      .min(2)
+      .max(64),
+  })
+  .strict()
+  .refine(
+    ({ points }) =>
+      points.every(([x], index) => {
+        const previous = points[index - 1]
+        return previous === undefined || x > previous[0]
+      }),
+    { message: 'area points must have strictly increasing x values', path: ['points'] },
+  )
+
 export const graphSpecSchema = z
   .object({
     title: z.string().min(1).max(200),
@@ -123,6 +143,7 @@ export const graphSpecSchema = z
     params: z.array(param).max(6).default([]),
     curves: z.array(curve).min(1).max(6),
     markers: z.array(marker).max(6).default([]),
+    area: area.optional(),
   })
   .strict()
   .superRefine((spec, ctx) => {

@@ -1,6 +1,7 @@
 <template>
   <figure
     class="graph-mount not-prose"
+    :class="{ 'graph-with-area': parsed?.spec.area }"
     :data-engine="parsed?.spec?.engine ?? 'function-plot'"
     :aria-describedby="descId"
   >
@@ -14,10 +15,18 @@
 
     <ClientOnly>
       <ul
-        v-if="parsed && parsed.spec.curves.length > 1"
+        v-if="parsed && (parsed.spec.area || parsed.spec.curves.length > 1)"
         class="graph-legend"
-        aria-label="Legenda křivek"
+        aria-label="Legenda grafu"
       >
+        <li v-if="parsed.spec.area" class="graph-legend-item">
+          <span
+            class="graph-legend-swatch graph-legend-area"
+            :data-color="parsed.spec.area.color"
+            aria-hidden="true"
+          />
+          <span class="graph-legend-label">{{ parsed.spec.area.label }}</span>
+        </li>
         <li v-for="c in parsed.spec.curves" :key="c.fn" class="graph-legend-item">
           <span class="graph-legend-swatch" :data-color="c.color" aria-hidden="true" />
           <span class="graph-legend-label">{{ c.label }}</span>
@@ -237,6 +246,17 @@ function formatValue(v: number | undefined, step: number): string {
 
 function buildPlotData(spec: GraphSpec, root: Element, isDark: boolean) {
   const data: Array<Record<string, unknown>> = []
+  if (spec.area) {
+    data.push({
+      points: spec.area.points,
+      fnType: 'points',
+      graphType: 'polyline',
+      closed: true,
+      skipTip: true,
+      color: resolveColor(spec.area.color, root, isDark),
+      attr: { stroke: 'none', 'pointer-events': 'none' },
+    })
+  }
   for (const c of spec.curves) {
     data.push({
       fn: substitute(c.fn, spec.params),
@@ -426,6 +446,11 @@ onBeforeUnmount(() => {
   border-radius: 0;
 }
 
+.graph-legend-swatch.graph-legend-area {
+  height: 10px;
+  opacity: 0.3;
+}
+
 /* In dark mode, fp-purple/fp-red swatches lighten to match chart curves
    (which use the 300 shade in dark for contrast on the deep neutral). */
 .dark .graph-legend-swatch[data-color='fp-purple'] {
@@ -500,6 +525,12 @@ onBeforeUnmount(() => {
 .graph-canvas :deep(.zero) {
   stroke: var(--ui-text-muted);
   opacity: 0.5;
+}
+
+.graph-with-area .graph-canvas :deep(.origin) {
+  stroke: var(--ui-text-muted);
+  stroke-width: 1.5;
+  opacity: 0.9;
 }
 
 .graph-controls {
