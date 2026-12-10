@@ -1,6 +1,7 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { fileURLToPath } from 'node:url'
 import { existsSync, readdirSync } from 'node:fs'
+import remarkStudyVideos from './modules/remark-study-videos/plugin'
 import { WIKILINK_ALIAS_DIVIDER } from './modules/remark-wikilink-pipe-unescape/build'
 
 // Empty-content guard. content/ and public/wiki-assets/ are .gitignored and
@@ -126,6 +127,7 @@ export default defineNuxtConfig({
               newClassName: 'wikilink-broken',
             },
           },
+          'remark-study-videos': { instance: remarkStudyVideos, options: {} },
           'remark-math': { options: {} },
         },
         rehypePlugins: {
